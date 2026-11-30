@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TicketHub | Ticket Reservation</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="TicketHub home">
+            <span class="brand-mark">T</span>
+            <span>Ticket<span class="brand-accent">Hub</span></span>
+        </a>
+        <div class="topbar-right">
+            <span id="connection-status" class="connection-status">Not signed in</span>
+            <button id="logout-button" class="button button-quiet hidden" type="button">Log out</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="auth-view" class="auth-layout">
+            <div class="auth-intro">
+                <p class="eyebrow">YOUR NEXT EXPERIENCE STARTS HERE</p>
+                <h1>Find your next<br><span class="accent-text">great event.</span></h1>
+                <p class="muted intro-copy">Discover events, reserve your seats, and keep all your bookings in one place.</p>
+                <div class="feature-points">
+                    <div><span class="feature-icon">01</span><span>Explore upcoming events</span></div>
+                    <div><span class="feature-icon">02</span><span>Reserve seats securely</span></div>
+                    <div><span class="feature-icon">03</span><span>Manage your bookings</span></div>
+                </div>
+            </div>
+
+            <div class="auth-card">
+                <div class="auth-tabs">
+                    <button id="show-login" class="auth-tab active" type="button">Sign in</button>
+                    <button id="show-register" class="auth-tab" type="button">Create account</button>
+                </div>
+
+                <form id="login-form" class="form-stack">
+                    <div>
+                        <p class="eyebrow">WELCOME BACK</p>
+                        <h2>Sign in to TicketHub</h2>
+                        <p class="muted">Enter your account details to continue.</p>
+                    </div>
+                    <label>Username
+                        <input id="login-username" name="username" autocomplete="username" required>
+                    </label>
+                    <label>Password
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+                    </label>
+                    <button class="button button-primary button-full" type="submit">Sign in</button>
+                    <div class="demo-box">
+                        <p class="demo-title">Demo accounts</p>
+                        <div class="demo-actions">
+                            <button class="button button-outline" type="button" data-demo="admin">Admin</button>
+                            <button class="button button-outline" type="button" data-demo="organizer">Organizer</button>
+                        </div>
+                        <p class="tiny muted">Demo credentials are defined by the application's DataLoader.</p>
+                    </div>
+                </form>
+
+                <form id="register-form" class="form-stack hidden">
+                    <div>
+                        <p class="eyebrow">JOIN TICKETHUB</p>
+                        <h2>Create your account</h2>
+                        <p class="muted">Registration creates a CUSTOMER account.</p>
+                    </div>
+                    <label>Full name
+                        <input id="register-full-name" name="fullName" autocomplete="name" required>
+                    </label>
+                    <label>Username
+                        <input id="register-username" name="username" autocomplete="username" required>
+                    </label>
+                    <label>Password
+                        <input id="register-password" name="password" type="password" autocomplete="new-password" required>
+                    </label>
+                    <button class="button button-primary button-full" type="submit">Create account</button>
+                </form>
+                <div id="auth-message" class="message hidden" role="status"></div>
+            </div>
+        </section>
+
+        <section id="workspace" class="workspace hidden">
+            <aside class="sidebar">
+                <div class="sidebar-user">
+                    <div id="user-avatar" class="avatar">U</div>
+                    <div>
+                        <strong id="sidebar-name">User</strong>
+                        <span id="sidebar-role" class="tiny muted">CUSTOMER</span>
+                    </div>
+                </div>
+                <nav class="side-nav" aria-label="Main navigation">
+                    <button class="nav-item active" type="button" data-view="dashboard"><span>⌂</span> Dashboard</button>
+                    <button class="nav-item" type="button" data-view="events"><span>▦</span> Events</button>
+                    <button class="nav-item customer-only" type="button" data-view="bookings"><span>▤</span> My Bookings</button>
+                    <button class="nav-item organizer-only" type="button" data-view="reservations"><span>▧</span> Reservations</button>
+                    <button class="nav-item admin-only" type="button" data-view="users"><span>♙</span> Manage Users</button>
+                    <button class="nav-item admin-only" type="button" data-view="statistics"><span>▥</span> Statistics</button>
+                </nav>
+                <div class="sidebar-bottom">
+                    <span class="tiny muted">TicketHub Reservation System</span>
+                </div>
+            </aside>
+
+            <div class="main-panel">
+                <section id="view-dashboard" class="content-view">
+                    <div class="page-heading">
+                        <div><p class="eyebrow">OVERVIEW</p><h1 id="welcome-heading">Welcome to TicketHub</h1><p class="muted">Here's what's happening with your events and reservations.</p></div>
+                        <button class="button button-primary customer-only" type="button" data-go="events">Explore events</button>
+                    </div>
+                    <div id="dashboard-stats" class="stat-grid"></div>
+                    <div class="section-heading"><div><p class="eyebrow">DISCOVER</p><h2>Upcoming events</h2></div><button class="text-button" type="button" data-go="events">View all events →</button></div>
+                    <div id="dashboard-events" class="event-grid"></div>
+                </section>
+
+                <section id="view-events" class="content-view hidden">
+                    <div class="page-heading">
+                        <div><p class="eyebrow">DISCOVER</p><h1>Events</h1><p class="muted">Browse available events and find your next experience.</p></div>
+                        <button id="new-event-button" class="button button-primary organizer-only" type="button">＋ Create event</button>
+                    </div>
+                    <div class="toolbar">
+                        <input id="event-search" class="search-input" type="search" placeholder="Search by event, venue, or organizer...">
+                        <span id="event-count" class="tiny muted"></span>
+                    </div>
+                    <form id="event-form" class="panel form-grid hidden">
+                        <div class="form-heading"><div><p class="eyebrow">EVENT MANAGEMENT</p><h2 id="event-form-title">Create event</h2></div><button id="close-event-form" class="button button-quiet" type="button">Close</button></div>
+                        <input id="event-id" type="hidden">
+                        <label>Event name<input id="event-name" required></label>
+                        <label>Venue<input id="event-venue" required></label>
+                        <label>Event date and time<input id="event-date" type="datetime-local" required></label>
+                        <label>Total seats<input id="event-seats" type="number" min="1" required></label>
+                        <label>Ticket price<input id="event-price" type="number" min="0" step="0.01" required></label>
+                        <label class="full-span">Description<textarea id="event-description" rows="3"></textarea></label>
+                        <div class="full-span"><button class="button button-primary" type="submit">Save event</button></div>
+                    </form>
+                    <div id="events-list" class="event-grid"></div>
+                </section>
+
+                <section id="view-bookings" class="content-view hidden">
+                    <div class="page-heading"><div><p class="eyebrow">YOUR TICKETS</p><h1>My Bookings</h1><p class="muted">View, update, or cancel your reservations.</p></div></div>
+                    <div id="my-bookings-list" class="stack-list"></div>
+                </section>
+
+                <section id="view-reservations" class="content-view hidden">
+                    <div class="page-heading"><div><p class="eyebrow">EVENT MANAGEMENT</p><h1>Reservations</h1><p class="muted">Reservations for your events.</p></div></div>
+                    <div id="all-reservations-list" class="stack-list"></div>
+                </section>
+
+                <section id="view-users" class="content-view hidden">
+                    <div class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Manage users</h1><p class="muted">Update user details and manage accounts.</p></div></div>
+                    <div id="users-list" class="stack-list"></div>
+                </section>
+
+                <section id="view-statistics" class="content-view hidden">
+                    <div class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Statistics</h1><p class="muted">Overview of the reservation system.</p></div></div>
+                    <div id="statistics-content" class="stat-grid"></div>
+                </section>
+                <div id="app-message" class="message hidden" role="status"></div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer">TicketHub <span>·</span> Full-Stack Ticket Reservation System</footer>
+</div>
+</body>
+</html>
