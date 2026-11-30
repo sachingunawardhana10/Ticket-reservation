@@ -20,6 +20,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import com.example.ticketreservation.dto.ReservationUpdateRequest;
+
 @Service
 public class ReservationService {
 
@@ -141,6 +143,114 @@ public class ReservationService {
                 })
                 .map(this::toResponse)
                 .toList();
+    }
+    public ReservationResponse updateReservation(
+            String id,
+            ReservationUpdateRequest request) {
+
+        Reservation reservation = reservationRepository.findById(id)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "Reservation not found"
+                ));
+
+        String username = getCurrentUsername();
+
+        boolean isAdmin = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        AppUser customer = userRepository.findByUsername(username)
+                .orElse(null);
+
+        if (!isAdmin &&
+                (customer == null ||
+                        !reservation.getCustomerId().equals(customer.getId()))) {
+
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only update your own reservations"
+            );
+        }
+
+        if (reservation.getStatus() == ReservationStatus.CANCELLED) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Cannot update a cancelled reservation"
+            );
+        }
+
+        Event event = eventRepository.findById(reservation.getEventId())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "Event not found"
+                ));
+
+        int oldSeats = reservation.getSeats();
+        int newSeats = request.seats();
+
+        int difference = newSeats - oldSeats;
+
+        boolean seatsAdjusted = false;
+
+        try {
+
+            if (difference > 0) {
+
+                eventService.decreaseAvailableSeats(
+                        event.getId(),
+                        difference
+                );
+
+                seatsAdjusted = true;
+
+            } else if (difference < 0) {
+
+                eventService.increaseAvailableSeats(
+                        event.getId(),
+                        -difference
+                );
+
+                seatsAdjusted = true;
+            }
+
+            reservation.setSeats(newSeats);
+
+            BigDecimal updatedAmount = event.getTicketPrice()
+                    .multiply(BigDecimal.valueOf(newSeats));
+
+            reservation.setAmount(updatedAmount);
+
+            Reservation updatedReservation =
+                    reservationRepository.save(reservation);
+
+            return toResponse(updatedReservation);
+
+        } catch (RuntimeException exception) {
+
+            if (seatsAdjusted) {
+
+                if (difference > 0) {
+
+                    eventService.increaseAvailableSeats(
+                            event.getId(),
+                            difference
+                    );
+
+                } else {
+
+                    eventService.decreaseAvailableSeats(
+                            event.getId(),
+                            -difference
+                    );
+                }
+            }
+
+            throw exception;
+        }
     }
 
     public void cancelReservation(String id) {

@@ -21,6 +21,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import com.example.ticketreservation.dto.UserUpdateRequest;
+import com.example.ticketreservation.model.ReservationStatus;
+import com.example.ticketreservation.repository.ReservationRepository;
+
 @Service
 public class AuthService {
 
@@ -28,17 +32,20 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final ReservationRepository reservationRepository;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtService jwtService) {
+            JwtService jwtService,
+            ReservationRepository reservationRepository) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.reservationRepository = reservationRepository;
     }
 
     public UserResponse register(RegisterRequest request) {
@@ -135,5 +142,63 @@ public class AuthService {
                         user.getRole()
                 ))
                 .toList();
+    }
+    public UserResponse updateUser(
+            String id,
+            UserUpdateRequest request) {
+
+        AppUser user = userRepository.findById(id)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        user.setFullName(request.fullName());
+        user.setRole(request.role());
+
+        AppUser updatedUser = userRepository.save(user);
+
+        return new UserResponse(
+                updatedUser.getId(),
+                updatedUser.getUsername(),
+                updatedUser.getFullName(),
+                updatedUser.getRole()
+        );
+    }
+
+    public void deleteUser(String id) {
+
+        AppUser user = userRepository.findById(id)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        String currentUsername = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+
+        if (user.getUsername().equals(currentUsername)) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "You cannot delete your own account"
+            );
+        }
+
+        boolean hasConfirmedReservations =
+                reservationRepository.existsByCustomerIdAndStatus(
+                        user.getId(),
+                        ReservationStatus.CONFIRMED
+                );
+
+        if (hasConfirmedReservations) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Cannot delete a user with confirmed reservations"
+            );
+        }
+
+        userRepository.delete(user);
     }
 }
