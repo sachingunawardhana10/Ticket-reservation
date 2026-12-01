@@ -1,0 +1,43 @@
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: tickethub-mongodb
+    restart: unless-stopped
+
+    volumes:
+      - mongodb_data:/data/db
+
+    healthcheck:
+      # noinspection ComposeUnknownValues
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build: .
+    container_name: tickethub-app
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/ticket_reservation_db
+
+    ports:
+      - "8080:8080"
+
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  mongodb_data:
