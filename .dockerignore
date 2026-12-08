@@ -1,0 +1,13 @@
+
+.git
+.github
+.idea
+.vscode
+*.iml
+
+target/
+
+.env
+.env.*
+*.log
+startup-log.txt
